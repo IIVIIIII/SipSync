@@ -22,6 +22,7 @@ Flask web app for SipSync. Type a song, and it:
 ```bash
 python3.11 -m venv venv
 ./venv/bin/pip install -r requirements.txt
+./venv/bin/pip install --no-deps keras-tcn==3.5.7
 echo "OPENAI_API_KEY=sk-..." > .env
 ./run.sh
 ```

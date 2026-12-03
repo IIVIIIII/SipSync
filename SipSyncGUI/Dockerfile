@@ -11,7 +11,9 @@ ENV HOME=/home/user PATH=/home/user/.local/bin:$PATH \
 WORKDIR /home/user/app
 
 COPY --chown=user requirements.txt .
-RUN pip install --no-cache-dir --user -r requirements.txt
+RUN pip install --no-cache-dir --user -r requirements.txt \
+    # keras-tcn's metadata wrongly pulls in tensorflow-macos, so skip its deps
+    && pip install --no-cache-dir --user --no-deps keras-tcn==3.5.7
 
 COPY --chown=user . .
 
