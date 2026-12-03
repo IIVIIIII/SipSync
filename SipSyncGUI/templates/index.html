@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Sip Sync</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Nabla&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Bungee&family=Cormorant+Garamond:ital,wght@1,600&family=Playfair+Display:ital,wght@1,700&family=Quicksand:wght@700&display=swap" rel="stylesheet">
   <style>
     @keyframes glitch {
       0% { transform: translate(0); }
@@ -21,7 +21,7 @@
       font-family: 'Arial', sans-serif;
       color: #333;
       text-align: center;
-      padding: 50px;
+      padding: 24px;
       background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><text x="0" y="20" font-size="20">🎶</text><text x="0" y="50" font-size="20">🍸</text></svg>');
       background-repeat: repeat;
       background-size: 60px 60px;
@@ -30,15 +30,16 @@
     .container {
       background-color: rgba(255, 255, 255, 0.9);
       border-radius: 15px;
-      padding: 40px;
-      max-width: 700px;
+      padding: 24px 28px;
+      max-width: 640px;
       margin: auto;
       box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
     }
 
     h1 {
       color: #000;
-      font-size: 3em;
+      font-size: 2.4em;
+      margin: 0.2em 0 0.3em;
       position: relative;
       animation: glitch 1s infinite;
       letter-spacing: 2px;
@@ -46,15 +47,15 @@
 
     label {
       display: block;
-      margin-top: 20px;
-      font-size: 1.2em;
+      margin-top: 8px;
+      font-size: 1.05em;
       color: #000;
     }
 
     input[type="text"], button {
       font-size: 1em;
-      padding: 10px;
-      margin-top: 10px;
+      padding: 9px;
+      margin-top: 8px;
       border-radius: 5px;
       border: none;
       width: 80%;
@@ -71,75 +72,78 @@
     }
 
     .result {
-      margin-top: 30px;
-      padding: 20px;
+      margin-top: 14px;
+      padding: 12px 16px;
       background-color: rgba(255, 255, 255, 0.9);
       border-radius: 10px;
-      display: inline-block;
-      max-width: 600px;
+      display: block;
       text-align: left;
-      line-height: 1.6;
+      line-height: 1.45;
     }
 
     .result h2 {
-      font-size: 1.8em;
+      font-size: 1.15em;
+      margin: 0 0 4px;
       color: #333;
     }
 
     .result strong {
       display: block;
-      margin-top: 1em;
-      font-size: 1.1em;
+      margin-top: 0.7em;
+      font-size: 1em;
     }
 
 
+    /* the cocktail name takes on the song's strongest mood (see VIBES in app.py) */
     .cocktail-name {
-      font-size: 3em;
-      line-height: 1.1;
-      font-family: 'Nabla', sans-serif;
+      font-size: 1.9em;
+      line-height: 1.15;
       color: #FF6347;
-      text-transform: uppercase;
-      font-weight: bold;
-      letter-spacing: 2px;
-      margin-bottom: 20px;
+      margin: 2px 0 6px;
     }
+    .vibe-sunny    { font-family: 'Baloo 2', sans-serif; font-weight: 800; color: #F28C28; }
+    .vibe-romantic { font-family: 'Playfair Display', serif; font-style: italic; font-weight: 700; color: #D6336C; }
+    .vibe-party    { font-family: 'Bungee', sans-serif; color: #FF4F8B; letter-spacing: 1px; }
+    .vibe-chill    { font-family: 'Quicksand', sans-serif; font-weight: 700; color: #2A9D8F; }
+    .vibe-moody    { font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 600; color: #4A5A8A; }
 
     .song {
       display: flex;
       align-items: center;
       gap: 16px;
-      margin: 30px auto 10px;
-      max-width: 600px;
+      margin: 16px auto 6px;
       text-align: left;
     }
-    .song img { width: 90px; height: 90px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
-    .song .title { font-weight: bold; font-size: 1.2em; }
+    .song img { width: 64px; height: 64px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+    .song .title { font-weight: bold; font-size: 1.05em; }
     .song .artist { color: #555; }
-    .moods { max-width: 600px; margin: 20px auto; text-align: left; }
-    .mood { display: flex; align-items: center; gap: 10px; margin: 4px 0; font-size: 0.95em; }
-    .mood .label { width: 95px; flex-shrink: 0; }
-    .mood .bar { flex: 1; min-width: 80px; background: #eee; border-radius: 4px; height: 12px; overflow: hidden; }
+    .moods { margin: 8px auto; text-align: left; }
+    .mood { display: flex; align-items: center; gap: 8px; margin: 2px 0; font-size: 0.85em; }
+    .mood .label { width: 85px; flex-shrink: 0; }
+    .mood .bar { flex: 1; min-width: 80px; background: #eee; border-radius: 4px; height: 9px; overflow: hidden; }
     .mood .fill { background: #FF6347; height: 100%; }
-    .mood .pct { width: 55px; flex-shrink: 0; text-align: right; color: #555; }
-    .result ul, .result ol { padding-left: 1.4em; }
-    .error { color: #b00020; margin-top: 20px; font-weight: bold; }
-    .loading { display: none; margin-top: 20px; font-style: italic; }
+    .mood .pct { width: 48px; flex-shrink: 0; text-align: right; color: #555; }
+    .result ul, .result ol { padding-left: 1.3em; margin: 4px 0; }
+    .error { color: #b00020; margin-top: 12px; font-weight: bold; }
+    .loading { display: none; margin-top: 12px; font-style: italic; }
     form.busy + .loading { display: block; }
     form.busy button { opacity: 0.6; pointer-events: none; }
     @media (max-width: 700px) {
-      body { padding: 15px; }
-      .container { padding: 20px; }
-      h1 { font-size: 2.2em; }
-      .cocktail-name { font-size: 2em; }
+      body { padding: 10px; }
+      .container { padding: 16px 14px; }
+      h1 { font-size: 1.9em; }
+      .cocktail-name { font-size: 1.5em; }
+      input[type="text"], button { width: 100%; box-sizing: border-box; }
+      .result { padding: 10px 12px; }
     }
-    .about { max-width: 600px; margin: 30px auto 0; text-align: left; font-size: 0.9em; color: #444; }
+    .about { margin: 16px auto 0; text-align: left; font-size: 0.9em; color: #444; }
     .about summary { cursor: pointer; text-align: center; color: #777; font-size: 0.95em; list-style: none; }
     .about summary::-webkit-details-marker { display: none; }
     .about summary:hover { color: #FF6347; }
     .about[open] summary { margin-bottom: 10px; }
     .about ol { padding-left: 1.4em; line-height: 1.6; }
     .about a { color: #FF6347; }
-    .credit { margin-top: 30px; font-size: 0.8em; color: #777; }
+    .credit { margin-top: 12px; font-size: 0.8em; color: #777; }
   </style>
 </head>
 <body>
@@ -184,7 +188,7 @@
     {% if recipe %}
     <div class="result">
       <h2>Your Cocktail Recipe:</h2>
-      <div class="cocktail-name">{{ recipe.name }}</div>
+      <div class="cocktail-name vibe-{{ vibe }}">{{ recipe.name }}</div>
       <strong>Ingredients:</strong>
       <ul>
         {% for item in recipe.ingredients %}<li>{{ item }}</li>{% endfor %}

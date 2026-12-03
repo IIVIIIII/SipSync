@@ -132,12 +132,30 @@ def predict_moods(audio):
 # ---------------------------------------------------------------------------
 # Recipe generation
 # ---------------------------------------------------------------------------
-def generate_cocktail_recipe(moods):
+# Each mood belongs to a "vibe" that sets the cocktail name's font and color on the page
+VIBES = {
+    "Happy": "sunny", "Positive": "sunny",
+    "Love": "romantic", "Romantic": "romantic",
+    "Energetic": "party", "Party": "party",
+    "Relaxing": "chill", "Calm": "chill",
+    "Sad": "moody", "Melancholic": "moody",
+}
+
+
+def top_vibe(moods):
+    return VIBES[max(moods, key=moods.get)]
+
+
+def generate_cocktail_recipe(moods, song):
     chart = "\n".join(f"{k}: {', '.join(v)}" for k, v in tastes.items())
     mix = ", ".join(f"{k}: {v}%" for k, v in moods.items())
+    top = ", ".join(k for k, _ in sorted(moods.items(), key=lambda kv: -kv[1])[:2])
     prompt = (
+        f'The song is "{song["title"]}" by {song["artist"]}. Its strongest moods are {top}.\n\n'
         "Create a short cocktail recipe using this chart of moods and the flavors they map to:\n"
         f"{chart}\n\nUse this mood mix to guide the flavor profile:\n{mix}\n\n"
+        "Give the cocktail a creative name of 2 to 4 words that captures the song's vibe and mood. "
+        "It can nod to the song's title or imagery, but don't just repeat the title.\n\n"
         'Respond with JSON: {"name": string, "ingredients": [string], "instructions": [string]}. '
         "Keep it to at most 6 ingredients and 5 short steps."
     )
@@ -156,7 +174,7 @@ def generate_cocktail_recipe(moods):
 # ---------------------------------------------------------------------------
 @app.route("/", methods=["GET", "POST"])
 def index():
-    ctx = {"recipe": None, "song": None, "moods": None, "error": None, "query": ""}
+    ctx = {"recipe": None, "song": None, "moods": None, "vibe": None, "error": None, "query": ""}
     if request.method == "POST":
         query = (request.form.get("song") or "").strip()[:200]
         ctx["query"] = query
@@ -174,7 +192,8 @@ def index():
                 ctx["error"] = "Couldn't find that song. Try adding the artist name."
                 return render_template("index.html", **ctx)
             moods = predict_moods(load_preview_audio(song["preview_url"]))
-            ctx.update(song=song, moods=moods, recipe=generate_cocktail_recipe(moods))
+            ctx.update(song=song, moods=moods, vibe=top_vibe(moods),
+                       recipe=generate_cocktail_recipe(moods, song))
         except Exception:
             app.logger.exception("Failed to make cocktail")
             ctx["error"] = "Something went wrong mixing that one. Please try again."
