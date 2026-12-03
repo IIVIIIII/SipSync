@@ -1,0 +1,299 @@
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sip Sync</title>
+  <style>
+    @keyframes glitch {
+      0% { transform: translate(0); }
+      20% { transform: translate(-2px, 2px); }
+      40% { transform: translate(-2px, -2px); }
+      60% { transform: translate(2px, 2px); }
+      80% { transform: translate(2px, -2px); }
+      100% { transform: translate(0); }
+    }
+
+    body {
+      background-color: #fff95d;
+      font-family: 'Arial', sans-serif;
+      color: #333;
+      text-align: center;
+      padding: 50px;
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><text x="0" y="20" font-size="20">🎶</text><text x="0" y="50" font-size="20">🍸</text></svg>');
+      background-repeat: repeat;
+      background-size: 60px 60px;
+    }
+
+    .container {
+      background-color: rgba(255, 255, 255, 0.9);
+      border-radius: 15px;
+      padding: 40px;
+      max-width: 700px;
+      margin: auto;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+    }
+
+    h1 {
+      color: #000;
+      font-size: 3em;
+      position: relative;
+      animation: glitch 1s infinite;
+      letter-spacing: 2px;
+    }
+
+    label {
+      display: block;
+      margin-top: 20px;
+      font-size: 1.2em;
+      color: #000;
+    }
+
+    select, button {
+      font-size: 1em;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 5px;
+      border: none;
+    }
+
+    button {
+      background-color: #FF6347;
+      color: #FFF;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #FF4500;
+    }
+
+    .result {
+      margin-top: 30px;
+      padding: 20px;
+      background-color: rgba(255, 255, 255, 0.9);
+      border-radius: 10px;
+      display: inline-block;
+      max-width: 600px;
+      text-align: left;
+      line-height: 1.6;
+    }
+
+    .result h2 {
+      font-size: 1.8em;
+      color: #333;
+    }
+
+    .result strong {
+      display: block;
+      margin-top: 1em;
+      font-size: 1.1em;
+    }
+    @import url('https://fonts.googleapis.com/css2?family=Nabla&display=swap');
+
+    .cocktail-name {
+        font-size: 12em;
+        font-family: 'Nabla', sans-serif;
+        color: #FF6347; /* Will be overridden by Nabla's built-in color layers */
+        text-transform: uppercase;
+        font-weight: bold;
+        letter-spacing: 2px;
+        margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Sip Sync</h1>
+
+    <form method="POST">
+      <label for="mood">Select a Mood:</label>
+      <select name="mood" id="mood" required>
+        <option value="Happy/Positive">Happy / Positive</option>
+        <option value="Love/Romantic">Love / Romantic</option>
+        <option value="Energetic/Party">Energetic / Party</option>
+        <option value="Relaxing/Calm">Relaxing / Calm</option>
+        <option value="Sad/Melancholic">Sad / Melancholic</option>
+        <option value="Dark/Mysterious">Dark / Mysterious</option>
+        <option value="Dream/Spacey">Dream / Spacey</option>
+        <option value="Inspiring/Hopeful">Inspiring / Hopeful</option>
+      </select>
+
+      <button type="submit">Generate Cocktail</button>
+    </form>
+
+    {% if recipe %}
+    <div class="result">
+      <h2>Your Cocktail Recipe:</h2>
+      <div>
+        {{ recipe
+          | replace('**Cocktail Name:**', '<strong>The</strong>')
+          | replace('**Ingredients:**', '<strong>Ingredients:</strong>')
+          | replace('**Instructions:**', '<strong>Instructions:</strong>')
+          | replace('**Preparation Instructions:**', '<strong>Instructions:</strong>')
+          | replace('**Preparation:**', '<strong>Instructions:</strong>')
+          | replace('**Toppings:**', '<strong>Toppings:</strong>')
+          | replace('**Enjoy', '<br><strong>Enjoy')  
+          | replace('**', '')  
+          | replace('*', '')   
+          | replace('- ', '<br>&nbsp;&nbsp;&nbsp;&bull; ') 
+          | replace('1.', '<br>1.') 
+          | replace('2.', '<br>2.')
+          | replace('3.', '<br>3.')
+          | replace('4.', '<br>4.')
+          | replace('5.', '<br>5.')
+          | replace('\n', '<br>') | safe }}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+</body>
+</html> -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sip Sync</title>
+  <style>
+    @keyframes glitch {
+      0% { transform: translate(0); }
+      20% { transform: translate(-2px, 2px); }
+      40% { transform: translate(-2px, -2px); }
+      60% { transform: translate(2px, 2px); }
+      80% { transform: translate(2px, -2px); }
+      100% { transform: translate(0); }
+    }
+
+    body {
+      background-color: #fff95d;
+      font-family: 'Arial', sans-serif;
+      color: #333;
+      text-align: center;
+      padding: 50px;
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><text x="0" y="20" font-size="20">🎶</text><text x="0" y="50" font-size="20">🍸</text></svg>');
+      background-repeat: repeat;
+      background-size: 60px 60px;
+    }
+
+    .container {
+      background-color: rgba(255, 255, 255, 0.9);
+      border-radius: 15px;
+      padding: 40px;
+      max-width: 700px;
+      margin: auto;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+    }
+
+    h1 {
+      color: #000;
+      font-size: 3em;
+      position: relative;
+      animation: glitch 1s infinite;
+      letter-spacing: 2px;
+    }
+
+    label {
+      display: block;
+      margin-top: 20px;
+      font-size: 1.2em;
+      color: #000;
+    }
+
+    input[type="text"], button {
+      font-size: 1em;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 5px;
+      border: none;
+      width: 80%;
+    }
+
+    button {
+      background-color: #FF6347;
+      color: #FFF;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #FF4500;
+    }
+
+    .result {
+      margin-top: 30px;
+      padding: 20px;
+      background-color: rgba(255, 255, 255, 0.9);
+      border-radius: 10px;
+      display: inline-block;
+      max-width: 600px;
+      text-align: left;
+      line-height: 1.6;
+    }
+
+    .result h2 {
+      font-size: 1.8em;
+      color: #333;
+    }
+
+    .result strong {
+      display: block;
+      margin-top: 1em;
+      font-size: 1.1em;
+    }
+
+    @import url('https://fonts.googleapis.com/css2?family=Nabla&display=swap');
+
+    .cocktail-name {
+      font-size: 12em;
+      font-family: 'Nabla', sans-serif;
+      color: #FF6347;
+      text-transform: uppercase;
+      font-weight: bold;
+      letter-spacing: 2px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Sip Sync</h1>
+
+    <form method="POST">
+      <label for="song">Enter a Song Title:</label>
+      <input type="text" name="song" id="song" placeholder="e.g. Blinding Lights - The Weeknd" required />
+
+      <button type="submit">Generate Cocktail</button>
+    </form>
+
+    {% if recipe %}
+    <div class="result">
+      <h2>Your Cocktail Recipe:</h2>
+      <div>
+        {{ recipe
+          | replace('**Cocktail Name:**', '<strong>The</strong>')
+          | replace('**Ingredients:**', '<strong>Ingredients:</strong>')
+          | replace('**Instructions:**', '<strong>Instructions:</strong>')
+          | replace('**Preparation Instructions:**', '<strong>Instructions:</strong>')
+          | replace('**Preparation:**', '<strong>Instructions:</strong>')
+          | replace('**Toppings:**', '<strong>Toppings:</strong>')
+          | replace('**Enjoy', '<br><strong>Enjoy')  
+          | replace('**', '')  
+          | replace('*', '')   
+          | replace('- ', '<br>&nbsp;&nbsp;&nbsp;&bull; ') 
+          | replace('1.', '<br>1.') 
+          | replace('2.', '<br>2.')
+          | replace('3.', '<br>3.')
+          | replace('4.', '<br>4.')
+          | replace('5.', '<br>5.')
+          | replace('\n', '<br>') | safe }}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+</body>
+</html>
+

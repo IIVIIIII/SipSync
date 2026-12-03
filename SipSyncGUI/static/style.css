@@ -1,0 +1,44 @@
+body {
+    font-family: 'Helvetica', 'Arial', sans-serif; /* Added Arial as a fallback */
+    background-color: #f7f1ea;
+    padding: 20px; /* Reduced padding to avoid too much space around the body */
+    color: #333;
+}
+
+h1 {
+    color: #aa2c3d;
+}
+
+form select, button {
+    font-size: 1rem;
+    padding: 0.5em;
+}
+
+button {
+    background-color: #aa2c3d;
+    color: white;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.3s ease; /* Smooth transition for hover */
+}
+
+button:hover {
+    background-color: #8d1f2c;
+}
+
+.container {
+    background-color: rgba(255, 255, 255, 0.9);
+    border-radius: 15px;
+    padding: 40px;
+    max-width: 700px;
+    margin: auto;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+}
+
+.cocktail-name {
+    font-size: 2.5em;  /* Makes the name larger */
+    color: #FF6347;    /* Sets the color to a fun color (Tomato Red) */
+    font-family: 'Comic Sans MS', cursive, sans-serif;  /* Fun font */
+    text-transform: uppercase;  /* Makes it all caps */
+    letter-spacing: 2px;  /* Adds some spacing between letters */
+}
