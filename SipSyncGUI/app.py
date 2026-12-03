@@ -8,7 +8,6 @@ import soundfile as sf
 import tensorflow as tf
 import tensorflow_hub as hub
 import utils as u
-from googleapiclient.discovery import build
 
 app = Flask(__name__)
 
@@ -40,9 +39,6 @@ tastes = {
  'mood/theme---calm': 7,
  'mood/theme---sad': 8,
  'mood/theme---melancholic': 9}
-
-# YouTube API key
-YOUTUBE_API_KEY = os.environ.get("YOUTUBE_API_KEY")
 
 # File paths
 OUTPUT_FOLDER = os.path.join(os.path.expanduser("~"), "Downloads", "1song2preds")
@@ -104,12 +100,15 @@ def generate_cocktail_recipe(mood_percentages):
     recipe = re.sub(r"(^|\n)([A-Za-z\s]+)", r'\1<strong class="cocktail-name">\2</strong>', recipe, count=1)
     return recipe
 
-# YouTube search
+# YouTube search (yt-dlp, no API key needed)
 def search_youtube(song_name):
-    youtube = build('youtube', 'v3', developerKey=YOUTUBE_API_KEY)
-    response = youtube.search().list(q=song_name, part='snippet', type='video', maxResults=1).execute()
-    if response['items']:
-        return f"https://www.youtube.com/watch?v={response['items'][0]['id']['videoId']}"
+    result = subprocess.run(
+        ["yt-dlp", f"ytsearch1:{song_name}", "--get-id", "--no-warnings"],
+        capture_output=True, text=True
+    )
+    video_id = result.stdout.strip().splitlines()[0] if result.stdout.strip() else None
+    if video_id:
+        return f"https://www.youtube.com/watch?v={video_id}"
     return None
 
 # MP3 download
@@ -124,7 +123,7 @@ def download_song(youtube_url, output_folder):
 
 # MP3 to WAV conversion
 def convert_mp3_to_wav(mp3_path, wav_path):
-    subprocess.run(["ffmpeg", "-i", mp3_path, "-ac", "1", "-ar", "16000", wav_path], check=True)
+    subprocess.run(["ffmpeg", "-y", "-i", mp3_path, "-ac", "1", "-ar", "16000", wav_path], check=True)
 
 # Load model
 def load_model():
