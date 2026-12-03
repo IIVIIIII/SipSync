@@ -1,149 +1,185 @@
-from openai import OpenAI
-from flask import Flask, request, render_template
-import random
+import json
 import os
-import re
 import subprocess
+import tempfile
+import threading
+import time
+import urllib.parse
+import urllib.request
+from collections import defaultdict, deque
+
+import numpy as np
 import soundfile as sf
 import tensorflow as tf
 import tensorflow_hub as hub
+from flask import Flask, render_template, request
+from openai import OpenAI
+
 import utils as u
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 app = Flask(__name__)
+client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
 
-client = OpenAI(
-    api_key=os.environ.get("OPENAI_API_KEY")
-)
-
-# Define the mood-based ingredients
+# Mood -> flavor chart. Order matches the model's output classes.
 tastes = {
     "Happy": ["Completely Sweet"],
-    "Positive": ["Mildy Sweet","Fruity"],
+    "Positive": ["Mildly Sweet", "Fruity"],
     "Love": ["Luscious", "Creamy", "Sugary Sweet"],
-    "Romatic": ["Fatty", "Nutty", "Floral"],
+    "Romantic": ["Fatty", "Nutty", "Floral"],
     "Energetic": ["Spicy", "Sweet", "Carbonation", "Salty", "Sour"],
-    "Party": ["Carbonation","Citrusy", "Spicy"],
+    "Party": ["Carbonation", "Citrusy", "Spicy"],
     "Relaxing": ["Light Alcohol", "Umami", "Earthy", "Refreshing", "Mildly Sweet"],
-    "Calm":["Mild Herbal", "Earthy", "Creamy"],
+    "Calm": ["Mild Herbal", "Earthy", "Creamy"],
     "Sad": ["Bitter-Sweet", "Sour", "Stronger Alcohol"],
-    "Melancholic": ["Tangy", "Sour", "Minty", "Savory"]
+    "Melancholic": ["Tangy", "Sour", "Minty", "Savory"],
 }
 
-{'mood/theme---happy': 0,
- 'mood/theme---positive': 1,
- 'mood/theme---love': 2,
- 'mood/theme---romantic': 3,
- 'mood/theme---energetic': 4,
- 'mood/theme---party': 5,
- 'mood/theme---relaxing': 6,
- 'mood/theme---calm': 7,
- 'mood/theme---sad': 8,
- 'mood/theme---melancholic': 9}
+SAMPLE_RATE = 16000
+CLIP_SAMPLES = 29 * SAMPLE_RATE  # the model listens to 29 seconds
 
-# File paths
-OUTPUT_FOLDER = os.path.join(os.path.expanduser("~"), "Downloads", "1song2preds")
-MP3_PATH = os.path.join(OUTPUT_FOLDER, "song.mp3")
-WAV_PATH = os.path.join(OUTPUT_FOLDER, "song.wav")
+# ---------------------------------------------------------------------------
+# Models: load once at startup instead of on every request
+# ---------------------------------------------------------------------------
+mood_model = u.reload_tcn(
+    os.path.join(BASE_DIR, "yamnet_model.json"),
+    os.path.join(BASE_DIR, "yamnet.weights.h5"),
+    "adam", "sparse_categorical_crossentropy", ["accuracy"],
+)
+yamnet = hub.load("https://tfhub.dev/google/yamnet/1")
+predict_lock = threading.Lock()
 
-# Model paths
-model_path = "yamnet_model.json"
-model_weights = "yamnet.weights.h5"
-
-# Flask route
-@app.route('/', methods=['GET', 'POST'])
-def index():
-    recipe = None
-    if request.method == 'POST':
-        song_title = request.form.get('song')
-        if song_title:
-            # Step 1: Get YouTube URL
-            youtube_url = search_youtube(song_title)
-            if youtube_url:
-                # Step 2: Download MP3
-                download_song(youtube_url, OUTPUT_FOLDER)
-                # Step 3: Convert to WAV
-                convert_mp3_to_wav(MP3_PATH, WAV_PATH)
-                # Step 4: Predict mood with YAMNet
-                preds = predict_song(WAV_PATH)
-
-                # Convert predictions to a dictionary of mood → percentage
-                mood_scores = {mood: round(score * 100, 2) for mood, score in zip(tastes.keys(), preds[0])}
-                mood_percentages = ", ".join([f"{k}: {v}%" for k, v in mood_scores.items()])
-                
-                # Step 5: Send to OpenAI
-                recipe = generate_cocktail_recipe(mood_percentages)
-
-    return render_template('index.html', recipe=recipe, tastes=tastes)
+# ---------------------------------------------------------------------------
+# Rate limiting (protects the OpenAI credit on a public site)
+# ---------------------------------------------------------------------------
+PER_IP_LIMIT = int(os.environ.get("PER_IP_LIMIT", 5))       # per hour
+DAILY_LIMIT = int(os.environ.get("DAILY_LIMIT", 300))       # whole site, per day
+ip_hits = defaultdict(deque)
+daily_hits = deque()
+rate_lock = threading.Lock()
 
 
-# Recipe generation
-def generate_cocktail_recipe(mood_percentages):
-    prompt = (
-        "Generate a very short cocktail recipe referencing this chart of moods:\n"
-        + "\n".join([f"{k}: {v}" for k, v in tastes.items()]) +
-        f"\n\nUse this mood mix to guide the flavor profile:\n{mood_percentages}.\n"
-        "Please return a cocktail name, a short list of ingredients, and quick instructions."
+def client_ip():
+    forwarded = request.headers.get("X-Forwarded-For", "")
+    return forwarded.split(",")[0].strip() if forwarded else request.remote_addr
+
+
+def check_rate_limit(ip):
+    now = time.time()
+    with rate_lock:
+        hits = ip_hits[ip]
+        while hits and now - hits[0] > 3600:
+            hits.popleft()
+        while daily_hits and now - daily_hits[0] > 86400:
+            daily_hits.popleft()
+        if len(daily_hits) >= DAILY_LIMIT:
+            return "SipSync has poured all its drinks for today. Come back tomorrow!"
+        if len(hits) >= PER_IP_LIMIT:
+            return "You've had a few already. Try again in an hour!"
+        hits.append(now)
+        daily_hits.append(now)
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Song lookup: 30-second preview from the iTunes Search API (no key needed)
+# ---------------------------------------------------------------------------
+def find_song(query):
+    url = "https://itunes.apple.com/search?" + urllib.parse.urlencode(
+        {"term": query, "entity": "song", "limit": 1}
     )
+    with urllib.request.urlopen(url, timeout=10) as resp:
+        results = json.load(resp).get("results", [])
+    if not results or not results[0].get("previewUrl"):
+        return None
+    r = results[0]
+    return {
+        "title": r.get("trackName"),
+        "artist": r.get("artistName"),
+        "artwork": (r.get("artworkUrl100") or "").replace("100x100", "300x300"),
+        "preview_url": r["previewUrl"],
+    }
 
+
+def load_preview_audio(preview_url):
+    with tempfile.TemporaryDirectory() as tmp:
+        src = os.path.join(tmp, "preview.m4a")
+        wav = os.path.join(tmp, "preview.wav")
+        urllib.request.urlretrieve(preview_url, src)
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", src,
+             "-ac", "1", "-ar", str(SAMPLE_RATE), wav],
+            check=True,
+        )
+        audio, _ = sf.read(wav, dtype="float32")
+    if len(audio) < CLIP_SAMPLES:
+        audio = np.pad(audio, (0, CLIP_SAMPLES - len(audio)))
+    return audio[:CLIP_SAMPLES]
+
+
+# ---------------------------------------------------------------------------
+# Mood prediction
+# ---------------------------------------------------------------------------
+def predict_moods(audio):
+    dataset = u.create_dataset(u.wav_generator, [audio, False, SAMPLE_RATE], (CLIP_SAMPLES,))
+    dataset = dataset.map(lambda x, y: (u.extract_yamnet_embedding(x, yamnet), y)).batch(1)
+    with predict_lock:
+        preds = mood_model.predict(dataset, verbose=0)[0]
+    return {mood: round(float(p) * 100, 1) for mood, p in zip(tastes.keys(), preds)}
+
+
+# ---------------------------------------------------------------------------
+# Recipe generation
+# ---------------------------------------------------------------------------
+def generate_cocktail_recipe(moods):
+    chart = "\n".join(f"{k}: {', '.join(v)}" for k, v in tastes.items())
+    mix = ", ".join(f"{k}: {v}%" for k, v in moods.items())
+    prompt = (
+        "Create a short cocktail recipe using this chart of moods and the flavors they map to:\n"
+        f"{chart}\n\nUse this mood mix to guide the flavor profile:\n{mix}\n\n"
+        'Respond with JSON: {"name": string, "ingredients": [string], "instructions": [string]}. '
+        "Keep it to at most 6 ingredients and 5 short steps."
+    )
     completion = client.chat.completions.create(
         model="gpt-4o-mini",
         messages=[{"role": "user", "content": prompt}],
+        response_format={"type": "json_object"},
         max_tokens=400,
-        temperature=0.7
+        temperature=0.7,
     )
+    return json.loads(completion.choices[0].message.content)
 
-    # Print full raw response for debugging
-    print("=== Raw OpenAI Response ===")
-    print(completion)
 
-    recipe = completion.choices[0].message.content.strip()
-    recipe = re.sub(r"(^|\n)([A-Za-z\s]+)", r'\1<strong class="cocktail-name">\2</strong>', recipe, count=1)
-    return recipe
+# ---------------------------------------------------------------------------
+# Routes
+# ---------------------------------------------------------------------------
+@app.route("/", methods=["GET", "POST"])
+def index():
+    ctx = {"recipe": None, "song": None, "moods": None, "error": None, "query": ""}
+    if request.method == "POST":
+        query = (request.form.get("song") or "").strip()[:200]
+        ctx["query"] = query
+        if not query:
+            return render_template("index.html", **ctx)
 
-# YouTube search (yt-dlp, no API key needed)
-def search_youtube(song_name):
-    result = subprocess.run(
-        ["yt-dlp", f"ytsearch1:{song_name}", "--get-id", "--no-warnings"],
-        capture_output=True, text=True
-    )
-    video_id = result.stdout.strip().splitlines()[0] if result.stdout.strip() else None
-    if video_id:
-        return f"https://www.youtube.com/watch?v={video_id}"
-    return None
+        error = check_rate_limit(client_ip())
+        if error:
+            ctx["error"] = error
+            return render_template("index.html", **ctx), 429
 
-# MP3 download
-def download_song(youtube_url, output_folder):
-    os.makedirs(output_folder, exist_ok=True)
-    if os.path.exists(MP3_PATH):
-        os.remove(MP3_PATH)
-    subprocess.run([
-        "yt-dlp", "-f", "bestaudio", "--extract-audio", "--audio-format", "mp3",
-        "-o", MP3_PATH, youtube_url
-    ], check=True)
+        try:
+            song = find_song(query)
+            if not song:
+                ctx["error"] = "Couldn't find that song. Try adding the artist name."
+                return render_template("index.html", **ctx)
+            moods = predict_moods(load_preview_audio(song["preview_url"]))
+            ctx.update(song=song, moods=moods, recipe=generate_cocktail_recipe(moods))
+        except Exception:
+            app.logger.exception("Failed to make cocktail")
+            ctx["error"] = "Something went wrong mixing that one. Please try again."
+    return render_template("index.html", **ctx)
 
-# MP3 to WAV conversion
-def convert_mp3_to_wav(mp3_path, wav_path):
-    subprocess.run(["ffmpeg", "-y", "-i", mp3_path, "-ac", "1", "-ar", "16000", wav_path], check=True)
 
-# Load model
-def load_model():
-    return u.reload_tcn(model_path, model_weights, 'adam', 'sparse_categorical_crossentropy', ["accuracy"])
-
-# Predict
-def predict_song(wav_path):
-    model = load_model()
-    audio, sr = sf.read(wav_path)
-    sample_rate = 16000
-    input_shape = (29 * sample_rate,)
-    x_args = [audio, False, sample_rate]
-    dataset = u.create_dataset(u.wav_generator, x_args, input_shape)
-
-    yamnet = hub.load('https://tfhub.dev/google/yamnet/1')
-    dataset = dataset.map(lambda x, y: (u.extract_yamnet_embedding(x, yamnet), y)).batch(1)
-    preds = model.predict(dataset.prefetch(tf.data.AUTOTUNE))
-    print(preds)
-    return preds
-
-# Main runner — for testing outside of Flask
 if __name__ == "__main__":
-    app.run(debug=True, port=8080)
+    app.run(port=int(os.environ.get("PORT", 8080)))
